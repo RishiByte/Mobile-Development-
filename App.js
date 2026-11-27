@@ -30,6 +30,10 @@ export default function App() {
             headerTitleStyle: { fontWeight: '700' },
             tabBarActiveTintColor: COLORS.blue,
             tabBarInactiveTintColor: COLORS.textSecondary,
+            tabBarLabelStyle: {
+              fontSize: 12,
+              fontWeight: '600',
+            },
             tabBarStyle: {
               backgroundColor: COLORS.white,
               borderTopColor: COLORS.border,
@@ -44,7 +48,7 @@ export default function App() {
           <Tab.Screen
             name="Dashboard"
             component={DashboardScreen}
-            options={{ headerTitle: 'RouteWise', tabBarLabel: 'Dashboard' }}
+            options={{ headerShown: false, tabBarLabel: 'Dashboard' }}
           />
           <Tab.Screen name="Routes" component={RoutesScreen} />
           <Tab.Screen name="Optimize" component={OptimizeScreen} />

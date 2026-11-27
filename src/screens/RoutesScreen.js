@@ -1,41 +1,30 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import AppCard from '../components/AppCard';
+import RouteCard from '../components/RouteCard';
 import { MOCK_ROUTES } from '../data/mockRoutes';
-import { COLORS, RADIUS, SPACING } from '../utils/theme';
+import { COLORS, SPACING } from '../utils/theme';
 
 /**
- * Routes screen: displays current mock bus routes and road/traffic status.
+ * Routes screen: lists all monitored bus routes using reusable RouteCard.
  */
 export default function RoutesScreen() {
+  const totalBuses = MOCK_ROUTES.reduce((sum, r) => sum + r.busesCount, 0);
+
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.sectionTitle}>Monitored Bus Routes</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.sectionTitle}>All Active Bus Routes</Text>
+        <Text style={styles.summaryText}>
+          {MOCK_ROUTES.length} routes • {totalBuses} buses
+        </Text>
+      </View>
 
       {MOCK_ROUTES.map((route) => (
-        <AppCard
-          key={route.id}
-          title={`Route ${route.code}: ${route.name}`}
-          subtitle={`Traffic: ${route.traffic}  •  Road: ${route.roadCondition}`}
-        >
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <Ionicons name="time-outline" size={16} color={COLORS.blue} />
-              <Text style={styles.metaText}>{route.travelTimeMin} min</Text>
-            </View>
-            <View style={styles.metaItem}>
-              <Ionicons name="alert-circle-outline" size={16} color={COLORS.warning} />
-              <Text style={styles.metaText}>Delay: {route.delayMin} min</Text>
-            </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{route.bunchingRisk} Risk</Text>
-            </View>
-          </View>
-        </AppCard>
+        <RouteCard key={route.id} route={route} />
       ))}
     </ScrollView>
   );
@@ -48,37 +37,22 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.md,
+    paddingBottom: SPACING.xl,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.navy,
-    marginBottom: SPACING.md,
-  },
-  metaRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginBottom: SPACING.sm,
   },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  metaText: {
-    fontSize: 13,
-    color: COLORS.textPrimary,
-    marginLeft: 4,
-  },
-  badge: {
-    backgroundColor: COLORS.blueSoft,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.sm,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
     color: COLORS.navy,
+  },
+  summaryText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
 });
