@@ -6,7 +6,8 @@ import StatusBadge from './StatusBadge';
 import { COLORS, RADIUS, SPACING } from '../utils/theme';
 
 /**
- * Reusable card showing a bus route's traffic status, travel time, and delays.
+ * Reusable card showing bus number, origin to destination, traffic badge,
+ * distance, estimated travel time, delay info, road condition, and status.
  */
 export default function RouteCard({ route }) {
   return (
@@ -14,40 +15,46 @@ export default function RouteCard({ route }) {
       <View style={styles.topRow}>
         <View style={styles.routeIdentity}>
           <View style={styles.codePill}>
-            <Text style={styles.codeText}>{route.code}</Text>
+            <Ionicons name="bus" size={13} color={COLORS.white} />
+            <Text style={styles.codeText}>{route.busNumber}</Text>
           </View>
           <View style={styles.nameWrap}>
-            <Text style={styles.routeName} numberOfLines={1}>
-              {route.name}
+            <Text style={styles.routeName} numberOfLines={2}>
+              {route.origin} → {route.destination}
             </Text>
-            <Text style={styles.roadText}>
-              Road: {route.roadCondition} • {route.busesCount} buses
+            <Text style={styles.subText}>
+              {route.id} • Road: {route.roadCondition} • {route.busStatus}
             </Text>
           </View>
         </View>
-        <StatusBadge level={route.traffic} />
+        <StatusBadge level={route.trafficLevel} label={`${route.trafficLevel} Traffic`} />
       </View>
 
       <View style={styles.divider} />
 
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>
-          <Ionicons name="time-outline" size={15} color={COLORS.blue} />
-          <Text style={styles.metaText}>{route.travelTimeMin} min</Text>
+          <Ionicons name="navigate-outline" size={15} color={COLORS.blue} />
+          <Text style={styles.metaText}>{route.distanceKm} km</Text>
+        </View>
+        <View style={styles.metaItem}>
+          <Ionicons name="time-outline" size={15} color={COLORS.navyLight} />
+          <Text style={styles.metaText}>{route.estimatedTimeMin} min</Text>
         </View>
         <View style={styles.metaItem}>
           <Ionicons
             name="alert-circle-outline"
             size={15}
-            color={route.delayMin > 0 ? COLORS.warning : COLORS.success}
+            color={route.delayMin > 0 ? COLORS.danger : COLORS.success}
           />
-          <Text style={styles.metaText}>
-            {route.delayMin > 0 ? `${route.delayMin} min delay` : 'On time'}
+          <Text
+            style={[
+              styles.metaText,
+              { color: route.delayMin > 0 ? COLORS.danger : COLORS.success },
+            ]}
+          >
+            {route.delayMin > 0 ? `+${route.delayMin} min delay` : 'No delay'}
           </Text>
-        </View>
-        <View style={styles.metaItem}>
-          <Ionicons name="layers-outline" size={15} color={COLORS.navyLight} />
-          <Text style={styles.metaText}>Bunching: {route.bunchingRisk}</Text>
         </View>
       </View>
     </AppCard>
@@ -60,7 +67,7 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
   routeIdentity: {
@@ -70,6 +77,8 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   codePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: COLORS.navy,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 6,
@@ -80,16 +89,18 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontSize: 13,
     fontWeight: '700',
+    marginLeft: 4,
   },
   nameWrap: {
     flex: 1,
   },
   routeName: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     color: COLORS.navy,
+    lineHeight: 19,
   },
-  roadText: {
+  subText: {
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 2,
@@ -111,7 +122,7 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 12,
     color: COLORS.textPrimary,
-    fontWeight: '500',
+    fontWeight: '600',
     marginLeft: 4,
   },
 });

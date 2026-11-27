@@ -3,22 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { COLORS, RADIUS, SPACING } from '../utils/theme';
 
 const STATUS_STYLES = {
-  Low: {
-    bg: COLORS.successSoft,
-    color: COLORS.success,
-  },
-  Moderate: {
-    bg: COLORS.warningSoft,
-    color: COLORS.warning,
-  },
-  High: {
-    bg: COLORS.dangerSoft,
-    color: COLORS.danger,
-  },
+  Low: { bg: COLORS.successSoft, color: COLORS.success },
+  'On Time': { bg: COLORS.successSoft, color: COLORS.success },
+  Medium: { bg: COLORS.warningSoft, color: COLORS.warning },
+  Moderate: { bg: COLORS.warningSoft, color: COLORS.warning },
+  Delayed: { bg: COLORS.warningSoft, color: COLORS.warning },
+  High: { bg: COLORS.dangerSoft, color: COLORS.danger },
+  Congested: { bg: COLORS.dangerSoft, color: COLORS.danger },
 };
 
 /**
- * Small status pill showing Low, Moderate, or High traffic level.
+ * Small status pill for traffic levels (Low, Medium, High) and bus statuses.
  */
 export default function StatusBadge({ level = 'Low', label }) {
   const palette = STATUS_STYLES[level] || {

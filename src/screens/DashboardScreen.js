@@ -25,12 +25,12 @@ export default function DashboardScreen({ navigation }) {
   const activeRoutes = MOCK_ROUTES.length;
   const delayedBuses = MOCK_ROUTES.reduce((sum, r) => sum + r.delayedBuses, 0);
   const congestedRoutes = MOCK_ROUTES.filter(
-    (r) => r.traffic === 'High'
+    (r) => r.trafficLevel === 'High'
   ).length;
 
-  const lowCount = MOCK_ROUTES.filter((r) => r.traffic === 'Low').length;
+  const lowCount = MOCK_ROUTES.filter((r) => r.trafficLevel === 'Low').length;
   const moderateCount = MOCK_ROUTES.filter(
-    (r) => r.traffic === 'Moderate'
+    (r) => r.trafficLevel === 'Medium' || r.trafficLevel === 'Moderate'
   ).length;
   const highCount = congestedRoutes;
 

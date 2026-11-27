@@ -11,7 +11,9 @@ import { COLORS, SPACING } from '../utils/theme';
  * Optimize screen: previews routes flagged for optimization.
  */
 export default function OptimizeScreen({ navigation }) {
-  const highTrafficRoutes = MOCK_ROUTES.filter((r) => r.traffic === 'High');
+  const highTrafficRoutes = MOCK_ROUTES.filter(
+    (r) => r.trafficLevel === 'High'
+  );
 
   return (
     <ScrollView
@@ -38,9 +40,9 @@ export default function OptimizeScreen({ navigation }) {
         {highTrafficRoutes.map((route) => (
           <View key={route.id} style={styles.routeItem}>
             <Text style={styles.routeText}>
-              Route {route.code} • {route.name}
+              Bus {route.busNumber} • {route.origin} → {route.destination}
             </Text>
-            <StatusBadge level={route.traffic} />
+            <StatusBadge level={route.trafficLevel} />
           </View>
         ))}
 
