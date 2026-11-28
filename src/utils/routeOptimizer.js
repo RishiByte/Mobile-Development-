@@ -1,4 +1,4 @@
-// Weighted scoring algorithm for dynamic bus route optimization (no ML/external APIs)
+// Weighted scoring algorithm and local traffic simulation (no ML/external APIs)
 import { MOCK_ROUTES } from '../data/mockRoutes.js';
 
 // Weights sum to 1.0 (100%)
@@ -12,6 +12,12 @@ export const WEIGHTS = {
 // Reference maximum values used to normalize time and delay onto a 0-100 scale
 const MAX_TRAVEL_TIME_MIN = 60;
 const MAX_DELAY_MIN = 20;
+
+// Detour overhead added when an alternate corridor is used instead of a direct route
+const ALTERNATE_DETOUR_MIN = 6;
+
+// High-density central corridors suffer steeper delays during peak congestion
+const CENTRAL_CORRIDOR_IDS = new Set(['R-101', 'R-204', 'R-412']);
 
 // Lookup tables convert text labels into a 0-100 cost (lower is better)
 const TRAFFIC_COST = {
@@ -27,6 +33,53 @@ const ROAD_COST = {
   Fair: 50,
   Poor: 90,
 };
+
+/**
+ * Simulates traffic conditions across sample routes for demonstration purposes.
+ * Central corridors degrade sharply under High traffic, while outer/bypass
+ * corridors remain less congested so alternate routes can win recommendations.
+ */
+export function simulateTraffic(routes = MOCK_ROUTES, simulatedLevel = 'Low') {
+  return routes.map((route) => {
+    const isCentral = CENTRAL_CORRIDOR_IDS.has(route.id);
+
+    if (simulatedLevel === 'Low') {
+      return {
+        ...route,
+        trafficLevel: 'Low',
+        busStatus: 'On Time',
+        delayMin: 0,
+        estimatedTimeMin: Math.max(
+          12,
+          Math.round(route.estimatedTimeMin * (isCentral ? 0.72 : 0.85))
+        ),
+      };
+    }
+
+    if (simulatedLevel === 'Medium') {
+      return {
+        ...route,
+        trafficLevel: 'Medium',
+        busStatus: isCentral ? 'Delayed' : 'On Time',
+        delayMin: isCentral ? 6 : 2,
+        estimatedTimeMin: Math.round(
+          route.estimatedTimeMin * (isCentral ? 1.0 : 0.95)
+        ),
+      };
+    }
+
+    // High traffic simulation: central corridors get heavily congested
+    return {
+      ...route,
+      trafficLevel: isCentral ? 'High' : 'Medium',
+      busStatus: isCentral ? 'Congested' : 'Delayed',
+      delayMin: isCentral ? 14 : 6,
+      estimatedTimeMin: Math.round(
+        route.estimatedTimeMin * (isCentral ? 1.36 : 1.05)
+      ),
+    };
+  });
+}
 
 /**
  * Normalizes a numeric value to a 0-100 scale using a simple reference cap.
@@ -107,7 +160,7 @@ function buildRecommendationReason(bestRoute, sortedRoutes) {
 }
 
 /**
- * Selects at least 3 candidate routes for the chosen origin and destination,
+ * Selects at least 4 candidate routes for the chosen origin and destination,
  * scores each one, and sorts them from lowest score (best) to highest score.
  */
 export function optimizeRoutes(origin, destination, routes = MOCK_ROUTES) {
@@ -132,7 +185,7 @@ export function optimizeRoutes(origin, destination, routes = MOCK_ROUTES) {
         r.destination === origin)
   );
 
-  // 3. Other corridors so we always present at least 3 alternative options
+  // 3. Other corridors so we always present multiple alternative options
   const fallbackRoutes = routes.filter(
     (r) => !directMatches.includes(r) && !connectedMatches.includes(r)
   );
@@ -153,10 +206,17 @@ export function optimizeRoutes(origin, destination, routes = MOCK_ROUTES) {
           ? route.origin
           : route.destination;
 
-      const { score, breakdown } = calculateRouteScore(route);
+      const adjustedRoute = {
+        ...route,
+        estimatedTimeMin: isDirect
+          ? route.estimatedTimeMin
+          : route.estimatedTimeMin + ALTERNATE_DETOUR_MIN,
+      };
+
+      const { score, breakdown } = calculateRouteScore(adjustedRoute);
 
       return {
-        ...route,
+        ...adjustedRoute,
         corridorType: isDirect ? 'Direct Route' : `Alternate via ${viaStop}`,
         score,
         breakdown,

@@ -5,34 +5,68 @@ import AppCard from '../components/AppCard';
 import AppButton from '../components/AppButton';
 import LocationSelector from '../components/LocationSelector';
 import StatusBadge from '../components/StatusBadge';
+import { MOCK_ROUTES } from '../data/mockRoutes';
 import {
   getAvailableLocations,
   optimizeRoutes,
+  simulateTraffic,
 } from '../utils/routeOptimizer';
 import { COLORS, RADIUS, SPACING } from '../utils/theme';
 
 const LOCATIONS = getAvailableLocations();
 
+const TRAFFIC_OPTIONS = [
+  { level: 'Low', color: COLORS.success, soft: COLORS.successSoft },
+  { level: 'Medium', color: COLORS.warning, soft: COLORS.warningSoft },
+  { level: 'High', color: COLORS.danger, soft: COLORS.dangerSoft },
+];
+
 /**
- * Optimize screen: lets users pick origin and destination, runs the
- * weighted scoring optimizer, highlights the recommended route, and compares alternatives.
+ * Optimize screen: includes an interactive traffic simulator, origin/destination
+ * selection, weighted scoring, and automatic recommendation updates.
  */
 export default function OptimizeScreen() {
   const [origin, setOrigin] = useState('Connaught Place');
   const [destination, setDestination] = useState('Kashmere Gate');
-  const [result, setResult] = useState(() =>
-    optimizeRoutes('Connaught Place', 'Kashmere Gate')
+  const [trafficLevel, setTrafficLevel] = useState('Low');
+  const [simulatedRoutes, setSimulatedRoutes] = useState(() =>
+    simulateTraffic(MOCK_ROUTES, 'Low')
   );
+  const [result, setResult] = useState(() =>
+    optimizeRoutes(
+      'Connaught Place',
+      'Kashmere Gate',
+      simulateTraffic(MOCK_ROUTES, 'Low')
+    )
+  );
+
+  // Updates simulated route data, congestion statuses, travel times, and recommendation
+  const handleTrafficChange = (level) => {
+    setTrafficLevel(level);
+    const updatedRoutes = simulateTraffic(MOCK_ROUTES, level);
+    setSimulatedRoutes(updatedRoutes);
+    setResult(optimizeRoutes(origin, destination, updatedRoutes));
+  };
 
   const handleSwap = () => {
     setOrigin(destination);
     setDestination(origin);
-    setResult(optimizeRoutes(destination, origin));
+    setResult(optimizeRoutes(destination, origin, simulatedRoutes));
   };
 
   const handleOptimize = () => {
-    setResult(optimizeRoutes(origin, destination));
+    setResult(optimizeRoutes(origin, destination, simulatedRoutes));
   };
+
+  const onTimeCount = simulatedRoutes.filter(
+    (r) => r.busStatus === 'On Time'
+  ).length;
+  const delayedCount = simulatedRoutes.filter(
+    (r) => r.busStatus === 'Delayed'
+  ).length;
+  const congestedCount = simulatedRoutes.filter(
+    (r) => r.busStatus === 'Congested'
+  ).length;
 
   const recommended = result.routes[0];
   const alternatives = result.routes.slice(1);
@@ -43,6 +77,66 @@ export default function OptimizeScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      {/* Traffic Simulation Section */}
+      <AppCard
+        title="Traffic Simulation"
+        subtitle="Test how route recommendations adapt to changing traffic"
+      >
+        <View style={styles.segmentedRow}>
+          {TRAFFIC_OPTIONS.map((option) => {
+            const isSelected = trafficLevel === option.level;
+            return (
+              <Pressable
+                key={option.level}
+                onPress={() => handleTrafficChange(option.level)}
+                style={[
+                  styles.segmentButton,
+                  isSelected && {
+                    backgroundColor: option.soft,
+                    borderColor: option.color,
+                  },
+                ]}
+              >
+                <View
+                  style={[styles.segmentDot, { backgroundColor: option.color }]}
+                />
+                <Text
+                  style={[
+                    styles.segmentText,
+                    isSelected && { color: option.color, fontWeight: '700' },
+                  ]}
+                >
+                  {option.level}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.simStatusRow}>
+          <Text style={styles.simStatusItem}>
+            On Time: <Text style={styles.simBold}>{onTimeCount}</Text>
+          </Text>
+          <Text style={styles.simStatusItem}>
+            Delayed: <Text style={styles.simBold}>{delayedCount}</Text>
+          </Text>
+          <Text style={styles.simStatusItem}>
+            Congested: <Text style={styles.simBold}>{congestedCount}</Text>
+          </Text>
+        </View>
+
+        <View style={styles.simNotice}>
+          <Ionicons
+            name="information-circle-outline"
+            size={15}
+            color={COLORS.blue}
+          />
+          <Text style={styles.simNoticeText}>
+            Data is simulated locally for demonstration purposes (no live API).
+          </Text>
+        </View>
+      </AppCard>
+
       {/* Route Selection Card */}
       <AppCard
         title="Find Optimal Bus Route"
@@ -172,7 +266,7 @@ export default function OptimizeScreen() {
 }
 
 /**
- * Shared metric strip for distance, travel time, traffic, and road condition.
+ * Shared metric strip for distance, travel time, traffic, road condition, and status.
  */
 function RouteMetricsRow({ route }) {
   return (
@@ -187,7 +281,11 @@ function RouteMetricsRow({ route }) {
           <Text style={styles.metricText}>{route.estimatedTimeMin} min</Text>
         </View>
         <View style={styles.metricItem}>
-          <Ionicons name="construct-outline" size={15} color={COLORS.textSecondary} />
+          <Ionicons
+            name="construct-outline"
+            size={15}
+            color={COLORS.textSecondary}
+          />
           <Text style={styles.metricText}>Road: {route.roadCondition}</Text>
         </View>
       </View>
@@ -197,6 +295,7 @@ function RouteMetricsRow({ route }) {
           label={`Traffic: ${route.trafficLevel}`}
         />
         <Text style={styles.delayText}>
+          {route.busStatus} •{' '}
           {route.delayMin > 0 ? `+${route.delayMin} min delay` : 'No delay'}
         </Text>
       </View>
@@ -212,6 +311,64 @@ const styles = StyleSheet.create({
   content: {
     padding: SPACING.md,
     paddingBottom: SPACING.xl,
+  },
+  segmentedRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.sm,
+  },
+  segmentButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.background,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 10,
+    marginHorizontal: 3,
+  },
+  segmentDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 6,
+  },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  simStatusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  simStatusItem: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  simBold: {
+    fontWeight: '700',
+    color: COLORS.navy,
+  },
+  simNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 7,
+    marginTop: 6,
+  },
+  simNoticeText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginLeft: 6,
+    flex: 1,
   },
   swapRow: {
     alignItems: 'flex-end',
