@@ -8,10 +8,11 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AppButton from '../components/AppButton';
 import AppCard from '../components/AppCard';
 import RouteCard from '../components/RouteCard';
 import { MOCK_ROUTES } from '../data/mockRoutes';
-import { COLORS, RADIUS, SPACING } from '../utils/theme';
+import { CARD_SHADOW, COLORS, RADIUS, SPACING } from '../utils/theme';
 
 const FILTERS = ['All', 'Delayed', 'Congested'];
 
@@ -44,9 +45,22 @@ export default function RoutesScreen() {
     return MOCK_ROUTES.filter((r) => r.busStatus === filterName).length;
   };
 
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedFilter('All');
+  };
+
+  const emptyTitle = query
+    ? `No routes match "${searchQuery.trim()}"`
+    : `No ${selectedFilter.toLowerCase()} routes`;
+
+  const emptySubtitle = query
+    ? 'Try searching a different bus number, starting stop, or destination.'
+    : `There are currently no routes marked as ${selectedFilter}.`;
+
   return (
     <View style={styles.screen}>
-      {/* Search Bar */}
+      {/* Search Bar & Filter Chips */}
       <View style={styles.controls}>
         <View style={styles.searchBox}>
           <Ionicons name="search-outline" size={18} color={COLORS.textSecondary} />
@@ -65,7 +79,6 @@ export default function RoutesScreen() {
           ) : null}
         </View>
 
-        {/* Filter Chips */}
         <View style={styles.filterRow}>
           {FILTERS.map((filter) => {
             const isActive = selectedFilter === filter;
@@ -102,10 +115,24 @@ export default function RoutesScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <AppCard
-            title="No matching routes"
-            subtitle="Try a different bus number, location, or filter."
-          />
+          <AppCard style={styles.emptyCard}>
+            <View style={styles.emptyIconWrap}>
+              <Ionicons
+                name={query ? 'search-outline' : 'funnel-outline'}
+                size={26}
+                color={COLORS.blue}
+              />
+            </View>
+            <Text style={styles.emptyTitle}>{emptyTitle}</Text>
+            <Text style={styles.emptySubtitle}>{emptySubtitle}</Text>
+            <AppButton
+              title="Reset Search & Filters"
+              icon="refresh-outline"
+              variant="outline"
+              onPress={handleResetFilters}
+              style={styles.resetButton}
+            />
+          </AppCard>
         }
       />
     </View>
@@ -132,15 +159,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     paddingVertical: 10,
     marginBottom: SPACING.sm,
+    ...CARD_SHADOW,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: COLORS.textPrimary,
     marginHorizontal: SPACING.xs,
+    paddingVertical: 0,
   },
   filterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: SPACING.sm,
   },
   filterChip: {
@@ -150,7 +181,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     paddingHorizontal: 14,
     paddingVertical: 7,
-    marginRight: SPACING.xs,
   },
   filterChipActive: {
     backgroundColor: COLORS.navy,
@@ -173,5 +203,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingTop: SPACING.xs,
     paddingBottom: SPACING.xl,
+  },
+  emptyCard: {
+    alignItems: 'center',
+    paddingVertical: SPACING.xl,
+    marginTop: SPACING.sm,
+  },
+  emptyIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.blueSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.sm,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.navy,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: SPACING.md,
+  },
+  resetButton: {
+    alignSelf: 'stretch',
   },
 });

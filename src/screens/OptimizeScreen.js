@@ -22,8 +22,8 @@ const TRAFFIC_OPTIONS = [
 ];
 
 /**
- * Optimize screen: includes an interactive traffic simulator, origin/destination
- * selection, weighted scoring, and automatic recommendation updates.
+ * Optimize screen: traffic simulator, origin/destination picker, prominent
+ * recommended route, before-vs-after summary, and side-by-side comparison.
  */
 export default function OptimizeScreen() {
   const [origin, setOrigin] = useState('Connaught Place');
@@ -69,7 +69,21 @@ export default function OptimizeScreen() {
   ).length;
 
   const recommended = result.routes[0];
+  const baseline = result.routes[result.routes.length - 1];
   const alternatives = result.routes.slice(1);
+
+  // Effective trip time = travel time + delay
+  const recommendedTotalMin = recommended
+    ? recommended.estimatedTimeMin + recommended.delayMin
+    : 0;
+  const baselineTotalMin = baseline
+    ? baseline.estimatedTimeMin + baseline.delayMin
+    : 0;
+  const estimatedTimeSaved = Math.max(0, baselineTotalMin - recommendedTotalMin);
+  const scoreImprovement =
+    recommended && baseline
+      ? Number((baseline.score - recommended.score).toFixed(1))
+      : 0;
 
   return (
     <ScrollView
@@ -175,11 +189,26 @@ export default function OptimizeScreen() {
         />
       </AppCard>
 
-      {/* Recommended Route Highlight */}
+      {/* Recommended Route & Summary */}
       {recommended ? (
         <View>
           <Text style={styles.sectionTitle}>Recommended Option</Text>
           <AppCard style={styles.recommendedCard}>
+            <View style={styles.recommendedBanner}>
+              <View style={styles.bannerLeft}>
+                <Ionicons name="trophy" size={15} color={COLORS.success} />
+                <Text style={styles.bannerLabel}>Best Choice • Rank #1</Text>
+              </View>
+              <View style={styles.recommendedPill}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={14}
+                  color={COLORS.white}
+                />
+                <Text style={styles.recommendedText}>Recommended</Text>
+              </View>
+            </View>
+
             <View style={styles.cardHeader}>
               <View style={styles.routeTitleWrap}>
                 <View style={styles.busBadge}>
@@ -188,22 +217,13 @@ export default function OptimizeScreen() {
                     Bus {recommended.busNumber}
                   </Text>
                 </View>
-                <Text style={styles.corridorLabel}>
+                <Text style={styles.corridorLabel} numberOfLines={1}>
                   {recommended.corridorType}
                 </Text>
               </View>
-
-              <View style={styles.recommendedPill}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={14}
-                  color={COLORS.success}
-                />
-                <Text style={styles.recommendedText}>Recommended</Text>
-              </View>
             </View>
 
-            <Text style={styles.routePath}>
+            <Text style={styles.routePath} numberOfLines={2}>
               {origin} → {destination}
             </Text>
 
@@ -212,7 +232,10 @@ export default function OptimizeScreen() {
                 <Text style={styles.scoreLabel}>Optimization Score</Text>
                 <Text style={styles.scoreHint}>Lower score = better route</Text>
               </View>
-              <Text style={styles.scoreValue}>{recommended.score}</Text>
+              <View style={styles.scoreValueRow}>
+                <Text style={styles.scoreValue}>{recommended.score}</Text>
+                <Text style={styles.scoreOutOf}>/100</Text>
+              </View>
             </View>
 
             <RouteMetricsRow route={recommended} />
@@ -220,18 +243,111 @@ export default function OptimizeScreen() {
             {/* Explanation Box */}
             <View style={styles.reasonBox}>
               <View style={styles.reasonHeader}>
-                <Ionicons
-                  name="bulb-outline"
-                  size={16}
-                  color={COLORS.navy}
-                />
+                <Ionicons name="bulb-outline" size={16} color={COLORS.navy} />
                 <Text style={styles.reasonTitle}>Why this route?</Text>
               </View>
               <Text style={styles.reasonText}>{result.explanation}</Text>
             </View>
           </AppCard>
 
-          {/* Alternative Routes Comparison */}
+          {/* Before vs After Optimization Summary */}
+          {baseline && baseline.id !== recommended.id ? (
+            <View>
+              <Text style={styles.sectionTitle}>Before vs After Summary</Text>
+              <AppCard>
+                <View style={styles.summaryGrid}>
+                  <View style={[styles.summaryBox, styles.beforeBox]}>
+                    <Text style={styles.summaryTagBefore}>BEFORE (HIGHEST COST)</Text>
+                    <Text style={styles.summaryBus}>Bus {baseline.busNumber}</Text>
+                    <Text style={styles.summaryStat}>
+                      Est. {baselineTotalMin} min total
+                    </Text>
+                    <Text style={styles.summarySubStat}>
+                      Score: {baseline.score} • {baseline.trafficLevel}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.summaryBox, styles.afterBox]}>
+                    <Text style={styles.summaryTagAfter}>AFTER (OPTIMIZED)</Text>
+                    <Text style={styles.summaryBus}>
+                      Bus {recommended.busNumber}
+                    </Text>
+                    <Text style={styles.summaryStat}>
+                      Est. {recommendedTotalMin} min total
+                    </Text>
+                    <Text style={styles.summarySubStat}>
+                      Score: {recommended.score} • {recommended.trafficLevel}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.savingsBanner}>
+                  <Ionicons
+                    name="trending-down-outline"
+                    size={16}
+                    color={COLORS.success}
+                  />
+                  <Text style={styles.savingsText}>
+                    Estimated Time Saved: {estimatedTimeSaved} min  •  Cost reduced by{' '}
+                    {scoreImprovement} pts
+                  </Text>
+                </View>
+              </AppCard>
+            </View>
+          ) : null}
+
+          {/* Side-by-Side Route Comparison Table */}
+          <Text style={styles.sectionTitle}>Route Comparison</Text>
+          <AppCard style={styles.comparisonCard}>
+            <View style={styles.tableHeader}>
+              <Text style={[styles.colBus, styles.tableHeaderText]}>Bus</Text>
+              <Text style={[styles.colTime, styles.tableHeaderText]}>Time</Text>
+              <Text style={[styles.colTraffic, styles.tableHeaderText]}>Traffic</Text>
+              <Text style={[styles.colRoad, styles.tableHeaderText]}>Road</Text>
+              <Text style={[styles.colScore, styles.tableHeaderText]}>Score</Text>
+            </View>
+
+            {result.routes.map((route, idx) => (
+              <View
+                key={route.id}
+                style={[
+                  styles.tableRow,
+                  idx === 0 && styles.tableRowWinner,
+                ]}
+              >
+                <Text
+                  style={[styles.colBus, styles.tableCellBold]}
+                  numberOfLines={1}
+                >
+                  #{idx + 1} ({route.busNumber})
+                </Text>
+                <Text style={[styles.colTime, styles.tableCell]} numberOfLines={1}>
+                  {route.estimatedTimeMin}m
+                </Text>
+                <Text
+                  style={[styles.colTraffic, styles.tableCell]}
+                  numberOfLines={1}
+                >
+                  {route.trafficLevel}
+                </Text>
+                <Text style={[styles.colRoad, styles.tableCell]} numberOfLines={1}>
+                  {route.roadCondition}
+                </Text>
+                <Text
+                  style={[
+                    styles.colScore,
+                    styles.tableCellBold,
+                    idx === 0 && { color: COLORS.success },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {route.score}
+                </Text>
+              </View>
+            ))}
+          </AppCard>
+
+          {/* Alternative Routes Detailed Cards */}
           <Text style={styles.sectionTitle}>
             Alternative Routes ({alternatives.length})
           </Text>
@@ -246,7 +362,7 @@ export default function OptimizeScreen() {
                       Bus {route.busNumber}
                     </Text>
                   </View>
-                  <Text style={styles.corridorLabel}>
+                  <Text style={styles.corridorLabel} numberOfLines={1}>
                     Option {index + 2} • {route.corridorType}
                   </Text>
                 </View>
@@ -274,11 +390,15 @@ function RouteMetricsRow({ route }) {
       <View style={styles.metricsTop}>
         <View style={styles.metricItem}>
           <Ionicons name="navigate-outline" size={15} color={COLORS.blue} />
-          <Text style={styles.metricText}>{route.distanceKm} km</Text>
+          <Text style={styles.metricText} numberOfLines={1}>
+            {route.distanceKm} km
+          </Text>
         </View>
         <View style={styles.metricItem}>
           <Ionicons name="time-outline" size={15} color={COLORS.navyLight} />
-          <Text style={styles.metricText}>{route.estimatedTimeMin} min</Text>
+          <Text style={styles.metricText} numberOfLines={1}>
+            {route.estimatedTimeMin} min
+          </Text>
         </View>
         <View style={styles.metricItem}>
           <Ionicons
@@ -286,7 +406,9 @@ function RouteMetricsRow({ route }) {
             size={15}
             color={COLORS.textSecondary}
           />
-          <Text style={styles.metricText}>Road: {route.roadCondition}</Text>
+          <Text style={styles.metricText} numberOfLines={1}>
+            Road: {route.roadCondition}
+          </Text>
         </View>
       </View>
       <View style={styles.metricsBottom}>
@@ -294,7 +416,7 @@ function RouteMetricsRow({ route }) {
           level={route.trafficLevel}
           label={`Traffic: ${route.trafficLevel}`}
         />
-        <Text style={styles.delayText}>
+        <Text style={styles.delayText} numberOfLines={1}>
           {route.busStatus} •{' '}
           {route.delayMin > 0 ? `+${route.delayMin} min delay` : 'No delay'}
         </Text>
@@ -399,6 +521,26 @@ const styles = StyleSheet.create({
     borderColor: COLORS.success,
     borderWidth: 1.5,
   },
+  recommendedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.successSoft,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: RADIUS.sm,
+    marginBottom: SPACING.sm,
+  },
+  bannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  bannerLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.success,
+    marginLeft: 6,
+  },
   altCard: {
     marginBottom: SPACING.sm,
   },
@@ -436,20 +578,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.textSecondary,
-    flexShrink: 1,
+    flex: 1,
   },
   recommendedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.successSoft,
+    backgroundColor: COLORS.success,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
     borderRadius: RADIUS.lg,
   },
   recommendedText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    color: COLORS.success,
+    color: COLORS.white,
     marginLeft: 4,
   },
   altScorePill: {
@@ -488,10 +630,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textSecondary,
   },
+  scoreValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
   scoreValue: {
     fontSize: 22,
     fontWeight: '700',
     color: COLORS.success,
+  },
+  scoreOutOf: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    marginLeft: 2,
   },
   metricsContainer: {
     borderTopWidth: 1,
@@ -524,6 +676,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.textSecondary,
+    flexShrink: 1,
+    marginLeft: SPACING.xs,
   },
   reasonBox: {
     backgroundColor: COLORS.blueSoft,
@@ -546,5 +700,124 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textPrimary,
     lineHeight: 18,
+  },
+  summaryGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  summaryBox: {
+    flex: 1,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.sm,
+    borderWidth: 1,
+  },
+  beforeBox: {
+    backgroundColor: COLORS.dangerSoft,
+    borderColor: '#FECACA',
+  },
+  afterBox: {
+    backgroundColor: COLORS.successSoft,
+    borderColor: '#BBF7D0',
+  },
+  summaryTagBefore: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.danger,
+    marginBottom: 4,
+  },
+  summaryTagAfter: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.success,
+    marginBottom: 4,
+  },
+  summaryBus: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.navy,
+  },
+  summaryStat: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginTop: 2,
+  },
+  summarySubStat: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  savingsBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 8,
+    marginTop: SPACING.sm,
+  },
+  savingsText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.success,
+    marginLeft: 6,
+    flex: 1,
+  },
+  comparisonCard: {
+    paddingVertical: SPACING.sm,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  tableHeaderText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  tableRowWinner: {
+    backgroundColor: COLORS.successSoft,
+    borderRadius: RADIUS.sm,
+    borderBottomWidth: 0,
+    marginTop: 4,
+  },
+  tableCell: {
+    fontSize: 12,
+    color: COLORS.textPrimary,
+  },
+  tableCellBold: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.navy,
+  },
+  colBus: {
+    flex: 1.5,
+  },
+  colTime: {
+    flex: 0.9,
+    textAlign: 'center',
+  },
+  colTraffic: {
+    flex: 1.1,
+    textAlign: 'center',
+  },
+  colRoad: {
+    flex: 1.1,
+    textAlign: 'center',
+  },
+  colScore: {
+    flex: 0.9,
+    textAlign: 'right',
   },
 });

@@ -22,12 +22,12 @@ export default function RouteCard({ route }) {
             <Text style={styles.routeName} numberOfLines={2}>
               {route.origin} → {route.destination}
             </Text>
-            <Text style={styles.subText}>
+            <Text style={styles.subText} numberOfLines={1}>
               {route.id} • Road: {route.roadCondition} • {route.busStatus}
             </Text>
           </View>
         </View>
-        <StatusBadge level={route.trafficLevel} label={`${route.trafficLevel} Traffic`} />
+        <StatusBadge level={route.trafficLevel} label={route.trafficLevel} />
       </View>
 
       <View style={styles.divider} />
@@ -35,11 +35,15 @@ export default function RouteCard({ route }) {
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>
           <Ionicons name="navigate-outline" size={15} color={COLORS.blue} />
-          <Text style={styles.metaText}>{route.distanceKm} km</Text>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {route.distanceKm} km
+          </Text>
         </View>
         <View style={styles.metaItem}>
           <Ionicons name="time-outline" size={15} color={COLORS.navyLight} />
-          <Text style={styles.metaText}>{route.estimatedTimeMin} min</Text>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {route.estimatedTimeMin} min
+          </Text>
         </View>
         <View style={styles.metaItem}>
           <Ionicons
@@ -52,6 +56,7 @@ export default function RouteCard({ route }) {
               styles.metaText,
               { color: route.delayMin > 0 ? COLORS.danger : COLORS.success },
             ]}
+            numberOfLines={1}
           >
             {route.delayMin > 0 ? `+${route.delayMin} min delay` : 'No delay'}
           </Text>

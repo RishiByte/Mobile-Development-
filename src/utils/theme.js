@@ -31,3 +31,11 @@ export const RADIUS = {
   md: 12,
   lg: 16,
 };
+
+export const CARD_SHADOW = {
+  shadowColor: COLORS.navy,
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.06,
+  shadowRadius: 6,
+  elevation: 2,
+};

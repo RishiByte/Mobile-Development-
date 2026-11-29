@@ -53,9 +53,13 @@ export default function DashboardScreen({ navigation }) {
             <View style={styles.logoBox}>
               <Ionicons name="bus" size={20} color={COLORS.white} />
             </View>
-            <View>
-              <Text style={styles.appTitle}>RouteWise</Text>
-              <Text style={styles.appSubtitle}>Smart Transit Management</Text>
+            <View style={styles.brandTextWrap}>
+              <Text style={styles.appTitle} numberOfLines={1}>
+                RouteWise
+              </Text>
+              <Text style={styles.appSubtitle} numberOfLines={1}>
+                Smart Transit Management
+              </Text>
             </View>
           </View>
           <StatusBadge level={overallTraffic} label={`Traffic: ${overallTraffic}`} />
@@ -63,7 +67,7 @@ export default function DashboardScreen({ navigation }) {
 
         <View style={styles.greetingBar}>
           <Ionicons name="calendar-outline" size={14} color={COLORS.blueSoft} />
-          <Text style={styles.greetingText}>
+          <Text style={styles.greetingText} numberOfLines={1}>
             {greeting}  •  {formattedDate}
           </Text>
         </View>
@@ -186,6 +190,11 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    marginRight: SPACING.sm,
+  },
+  brandTextWrap: {
+    flex: 1,
   },
   logoBox: {
     width: 38,
@@ -276,12 +285,18 @@ const styles = StyleSheet.create({
   levelGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     paddingTop: SPACING.sm,
   },
   levelBox: {
-    alignItems: 'flex-start',
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.sm,
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xs,
+    alignItems: 'center',
   },
   levelCount: {
     fontSize: 13,
